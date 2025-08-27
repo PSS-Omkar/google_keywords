@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rest-express-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=${DATABASE_URL}
+    restart: unless-stopped
+    networks:
+      - app-network
+    depends_on:
+      - db
+
+  # Development service
+  backend-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: rest-express-backend-dev
+    ports:
+      - "5001:5000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=${DATABASE_URL}
+    command: npm run dev
+    networks:
+      - app-network
+    depends_on:
+      - db
+
+  # Local PostgreSQL database (optional - can use external Neon DB)
+  db:
+    image: postgres:16-alpine
+    container_name: rest-express-db
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=restexpress
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  node_modules:
